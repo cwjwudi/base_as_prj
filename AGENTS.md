@@ -10,6 +10,7 @@
 
 - **仓库根目录**（当前目录）：存放 `AGENTS.md`、`.gitignore`、AI Skills（`.agents/skills/`，镜像至 `.codex/` `.cursor/` `.gemini/`）及本地忽略目录 `featlib/`。
 - **AS 工程根目录**：`base_prj/`。**所有 `plc-cli` 命令必须显式传 `-p base_prj`，所有新增 PLC 功能块源码必须创建在 `base_prj/Logical/` 下。**
+- **路径纯 ASCII 硬限制**：`BR.AS.Build.exe` 严禁工程全路径（含仓库/Worktree 父目录名）出现**中文、非 ASCII 字符、空格及 `% & ?` 等特殊符号**，否则编译直接报 `error 102`。新建工作区/Worktree 时必须使用纯英文路径（如 `winder_fb_dev`）。
 - **AS6 技术基线**：
   - Automation Studio `6.7.0.187`（WorkingVersion `6.5`）、Automation Runtime `6.7.8`、GCC `11.3.0`、PVI6。
   - 默认配置 `Config1` / CPU `PC (PC_any)`，ARsim 默认地址 `127.0.0.1`，文件设备 `FileDevice1 (USER -> USER_PATH)`，技术包 `OpcUaCs 6.7.0`，无安全硬件。
@@ -68,10 +69,11 @@
 2. **官方库查找与添加**：
    - `plc-cli lib find -p base_prj --symbol <Symbol> --json`
    - `plc-cli lib plan -p base_prj --library <LibName> --json` → `plc-cli lib add -p base_prj --library <LibName> --execute --json`
+   - *下游工程已知边界*：若 `lib plan`/`lib add` 返回 `project must stay inside repository root`（外置工具链对外部仓库的保护限制），用 `lib find` 确认官方库名后由人工在 AS 中添加，或在引入后立即执行 `plc-cli inspect -p base_prj --json` 校验。
 3. **编译与 RUC 打包**：
    - `plc-cli build -p base_prj -t arsim --ruc --json`
 4. **ARsim 启停或 RUC 下载**：
-   - 新建/替换 ARsim：先查 `plc-cli arsim occupancy --json`，再 `plc-cli arsim provision -p base_prj -t arsim --execute --json`（仅替换同工程同目标受管实例时加 `--replace-existing`）；用 `arsim list|stop|restart|clean` 管理生命周期。
+   - 新建/替换 ARsim：先查 `plc-cli arsim occupancy --json`（若 Windows 本机 PowerShell `ExecutionPolicy` 为 `Restricted` 导致 `arsim_occupancy.ps1` 报 `exit_code=1`，可用 `netstat -ano` 与 `plc-cli arsim list --json` 辅助核查端口占用），再 `plc-cli arsim provision -p base_prj -t arsim --execute --json`（仅替换同工程同目标受管实例时加 `--replace-existing`）；用 `arsim list|stop|restart|clean` 管理生命周期。
    - 增量更新目标：`plc-cli download check -p base_prj -t <target> --json` → 核对目标身份/告警 → `plc-cli download run -p base_prj -t <target> --request-id <id> --execute --json`。若超时或断连，**先查 `download result --request-id <id> --json` 确认状态再决定是否重试**。
 5. **在线验证、日志检查与恢复**：
    - `runtime discover` → `runtime health` / `runtime tasks` → `runtime read` / `read-batch` / `write` / `write-batch --execute` → `logger read --mode aggregate --min-severity warning`。
@@ -95,7 +97,7 @@
    - 遵循 `In（输入 IO 映射）→ Program（业务任务）→ Out（输出 IO 映射）` 挂载顺序；建议预留 `gSimEnable` 仿真旁路。
    - 任务按实时性需求分配至 `Cyclic #1 ~ #8`；任务内部全部超时/计时逻辑在 `_INIT` 中用 `RTInfo` 获取扫描周期，禁止硬编码周期数。
 3. **构建产物与 Git 边界**：
-   - 严禁手动编辑或提交 `base_prj/Binaries/`、`base_prj/Temp/`、`base_prj/AS/System/`、`base_prj/Diagnosis/`（保留 `.PVM`/`.tc` 外全部忽略），以及根目录忽略项 `featlib/`、`_featlib_backup/`。
+   - 严禁手动编辑或提交 `base_prj/Binaries/`、`base_prj/Temp/`、`base_prj/AS/System/`、`base_prj/Diagnosis/`（保留 `.PVM`/`.tc` 外全部忽略）、`base_prj/.br-auto-dev/`，以及根目录忽略项 `featlib/`、`_featlib_backup/`。
 
 ---
 

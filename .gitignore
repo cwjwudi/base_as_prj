@@ -2,6 +2,9 @@
 featlib/
 _featlib_backup/
 
+# br-plc-toolchain local symbol catalog & caches
+.br-auto-dev/
+
 # Python caches
 __pycache__/
 *.pyc
