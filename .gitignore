@@ -1,0 +1,7 @@
+# Local featlib template library & assembly backups
+featlib/
+_featlib_backup/
+
+# Python caches
+__pycache__/
+*.pyc
