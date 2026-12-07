@@ -1,5 +1,7 @@
 # Local Toolchain Binding
 
+- **Upstream Repository**: `https://github.com/cwjwudi/br_device_autodev`
+
 The launcher must know where the `br_device_autodev` toolchain checkout lives. Resolve it in this order:
 
 1. Environment variable `BR_PLC_TOOLCHAIN_ROOT` = directory containing `plc-cli.cmd` (recommended, set once per machine, e.g. `setx BR_PLC_TOOLCHAIN_ROOT "<path>\br_device_autodev"`).

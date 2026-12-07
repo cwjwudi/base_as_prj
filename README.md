@@ -38,7 +38,9 @@ p000_base_as_prj/
 
 ## 5 分钟跑通 DEMO 闭环（L1 → L2 → L3）
 
-运行前请确保已设置环境变量 `BR_PLC_TOOLCHAIN_ROOT` 指向本机 `br-plc-toolchain` 目录（例如 `setx BR_PLC_TOOLCHAIN_ROOT "C:\path\to\br_device_autodev"`）。
+### 前置依赖：`br-plc-toolchain`
+- **工具链仓库地址**：`https://github.com/cwjwudi/br_device_autodev`
+- 若新环境尚未安装工具链，请先克隆并按其 README 初始化，再设置环境变量 `BR_PLC_TOOLCHAIN_ROOT` 指向工具链根目录（例如 `setx BR_PLC_TOOLCHAIN_ROOT "C:\path\to\br_device_autodev"`）。
 
 ```powershell
 # 1. L1 静态 XML 与引用完整性体检
