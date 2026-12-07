@@ -60,6 +60,6 @@
 | :--- | :--- |
 | 编译、ARsim 部署、下载、PVI 读写/Trace、Logger、库查询 | `.agents/skills/br-plc-toolchain/SKILL.md` |
 | 新建、改造或评审 B&R 功能块 / 控制包（C / ST） | `.agents/skills/create-fb/SKILL.md` |
-| 查阅 B&R 官方 API、mapp、ACOPOS ParID、错误码文档 | `ashelp` |
+| 查阅 B&R 官方 API、mapp、ACOPOS ParID、错误码与社区排错 | `.agents/skills/ashelp/SKILL.md`（配置了 `as-help-mcp` / `ashelp` MCP 时同步配套使用；排错可辅以 `br-community-mcp`，详见 `README.md`） |
 
 - **看板与交付摘要**：中大型任务记入 `docs/tasks/NNN-🚧-主题.md`，完成后改 `✅` 并在 `todo.md` 顶部追加一行摘要。每次交付必报：1) 验收等级与骨架；2) 修改清单与未动红线；3) 推演/实测结论与证据路径；4) 4 条门禁核对与未执行项。

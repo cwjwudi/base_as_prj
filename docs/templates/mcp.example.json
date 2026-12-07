@@ -1,0 +1,29 @@
+{
+  "_comment": "Optional B&R knowledge MCP template. Copy to your client's local or global MCP config (e.g. .agents/mcp_config.json, .mcp.json, .vscode/mcp.json) which are git-ignored. Never commit machine-specific paths or local indexes.",
+  "mcpServers": {
+    "as-help-mcp": {
+      "_repo": "https://github.com/br-automation-community/as-help-mcp",
+      "_community": "https://community.br-automation.com/t/automation-studio-help-mcp-server/9725",
+      "_note": "Pair with project skill .agents/skills/ashelp/SKILL.md once configured. See repository README for local binary / uv / Docker launch args.",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "<PATH_TO_AS_HELP_MCP>",
+        "as-help-mcp"
+      ]
+    },
+    "br-community": {
+      "_repo": "https://github.com/br-automation-community/br-community-mcp",
+      "_community": "https://community.br-automation.com/t/b-r-community-mcp-server-unofficial/9898",
+      "_note": "Docker example (recommended). For local uv mode, see repository README.",
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "ghcr.io/brdk-public/br-community-mcp:latest"
+      ]
+    }
+  }
+}
