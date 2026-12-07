@@ -16,7 +16,7 @@
 - **工具链与安全底线**：
   - 所有 `plc-cli` 命令统一带 `--json` 并显式传 `-p base_prj`，严禁猜测目标/IP（以 `base_prj/br-auto-dev.json` 为唯一来源）；变更状态操作必须显式传 `-t <target>` 与 `--execute`。
   - 严禁导入/反射 `tools.mcp_server.toolchain` 私有内部实现，仅允许 `.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd` 与 `from br_plc_toolchain import PviClient`。
-  - `production` 目标永久禁写/禁下载/禁重启；严禁操作 Safety 对象/日志与未授权物理 IO；严禁抢占他人 ARsim IP；不提交 `Temp/`、`Binaries/`、`Diagnosis/`、`*.set`、`featlib/`。
+  - `production` 目标永久禁写/禁下载/禁重启；严禁操作 Safety 对象/日志与未授权物理 IO；严禁抢占他人 ARsim IP；不提交 `Temp/`、`Binaries/`、`Diagnosis/`、`*.set`。
 
 ---
 
@@ -60,7 +60,6 @@
 | :--- | :--- |
 | 编译、ARsim 部署、下载、PVI 读写/Trace、Logger、库查询 | `.agents/skills/br-plc-toolchain/SKILL.md` |
 | 新建、改造或评审 B&R 功能块 / 控制包（C / ST） | `.agents/skills/create-fb/SKILL.md` |
-| 从 `featlib` 装配标准功能 / 沉淀定型模块进 `featlib` | `.agents/skills/assemble-feature/SKILL.md` / `extract-feature/SKILL.md` |
 | 查阅 B&R 官方 API、mapp、ACOPOS ParID、错误码文档 | `ashelp` |
 
 - **看板与交付摘要**：中大型任务记入 `docs/tasks/NNN-🚧-主题.md`，完成后改 `✅` 并在 `todo.md` 顶部追加一行摘要。每次交付必报：1) 验收等级与骨架；2) 修改清单与未动红线；3) 推演/实测结论与证据路径；4) 4 条门禁核对与未执行项。

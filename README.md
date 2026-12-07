@@ -16,7 +16,7 @@ p000_base_as_prj/
 ├── CLAUDE.md                        # 薄指针（@AGENTS.md）
 ├── README.md                        # 本说明 + 5 分钟跑通 DEMO + 新项目初始化清单
 ├── todo.md                          # 全局交付与验收索引（按日期倒序）
-├── .agents/skills/                  # 唯一 Skills 事实源（br-plc-toolchain / create-fb / assemble-feature / extract-feature）
+├── .agents/skills/                  # 唯一 Skills 事实源（br-plc-toolchain / create-fb）
 ├── base_prj/                        # B&R AS6 工程（纯 ASCII 路径）
 │   ├── br-auto-dev.json             # 工具链目标、IP 与安全策略唯一事实源
 │   ├── Logical/Libraries/DemoLib/   # [DEMO] 通用 ANSI-C 库（DemoScale：线性缩放与限幅）

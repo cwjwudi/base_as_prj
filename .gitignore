@@ -1,7 +1,3 @@
-# Local featlib template library & assembly backups
-featlib/
-_featlib_backup/
-
 # br-plc-toolchain local symbol catalog & caches
 .br-auto-dev/
 
