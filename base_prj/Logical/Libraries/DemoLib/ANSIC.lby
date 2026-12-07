@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?AutomationStudio FileVersion="4.9"?>
+<Library SubType="ANSIC" Description="V1.00 Generic AI-PLC demo ANSI-C library" xmlns="http://br-automation.co.at/AS/Library">
+  <Files>
+    <File Description="Exported constants and 32-bit StatusID codes">DemoLib.var</File>
+    <File Description="Exported data types">DemoLib.typ</File>
+    <File Description="Exported function block interfaces">DemoLib.fun</File>
+    <File Description="Linear scaling and clamping function block">DemoScale.c</File>
+  </Files>
+  <Dependencies>
+    <Dependency ObjectName="runtime" />
+  </Dependencies>
+</Library>

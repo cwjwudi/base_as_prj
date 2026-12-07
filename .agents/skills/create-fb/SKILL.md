@@ -1,89 +1,74 @@
 ---
 name: create-fb
-description: 按贝加莱《标准化功能块 V4.15》规范设计并生成 B&R Automation Studio 功能块（控制包、全局接口结构体、C/ST 状态机与交互逻辑）。新建、改造或代码审查 B&R 功能块时必须使用。
+description: 按本项目《PLC 命令、参数与状态设计规范》（docs/spec/plc-command-status-design-guide.md）与《通用编码与架构规范》（docs/spec/coding-spec.md）设计并生成 B&R AS6 功能块与控制包（Tier 1 通用库 FB 与 Tier 2 控制包任务）。新建、改造或审查 B&R 功能块时必须使用。
 ---
 
-# 贝加莱标准化功能块开发规范（AI 执行指令）
+# B&R 功能块开发规范（以 `docs/spec/` 为唯一事实源）
 
-> 代码骨架见 [references/templates.md](references/templates.md)，生成代码前按需读取。
+> **最高准则**：命令分类、参数锁存、状态互斥、优先级仲裁及跨周期握手一律以 `docs/spec/plc-command-status-design-guide.md` 与 `docs/spec/coding-spec.md` 为准；历史 V4.15 的“Mode 2 接收方自清脉冲 / Mode 3 过程保持”已废止。
+> 代码骨架参考见 [references/templates.md](references/templates.md)（仅复用 B&R 文件头/宏/RTInfo/FUB 调用结构，命令交互严格按本文与 `docs/spec/` 执行）。
 
 ## 1. 编码前先定契约（Design First）
 
-写 `.c` / `.st` 前，先确定并输出以下 5 项设计摘要：
-1. **标识与依赖**：`<PkgName>`（Pascal，1~2 词，C/ST 一致）、`<TaskName>`（Pascal，**≤ 10 字符**）、语言（`ANSIC`/`ST`）、版本号、依赖官方库清单、建议 `Cyclic` 任务类。
-2. **全局常量表**：全部带 `<PKG>_` 前缀；用于数组长度的常量必配 `<CONST>_MINUS_ONE`。
-3. **单一全局接口 `g<PkgName>Ctrl`**：列出 `cmd`（每项标明复位模式 1/2/3）、`monitor`、`alarm` 及可选 `para` / `rcpPara` / `ctrlPara` / `fixPara`。
-4. **状态机步表**：正常步 `0..899`（按 10/100 递增），错误步统一 `>= 900`（`STEP_ERROR_HANDLE = 900` 起）。
-5. **IO 与外部依赖边界**：明确前段读入、后段写出的外部信号，不把物理 IO 写死在核心状态机里。
+写 `.c` / `.st` / `.fun` 前，先输出以下 5 项设计摘要：
+1. **分层与标识**：明确属于 **Tier 1（通用算法/工艺库 FB，如 `base_prj/Logical/Libraries/<LibName>/`，遵循 `<LibName>*Type` + 32 位 `StatusID`）** 还是 **Tier 2（业务控制包任务，任务名 ≤ 10 字符，依赖官方库清单，指定 `Cyclic` 任务类）**。
+2. **命令分类表（强制四选一，`C1`）**：每个命令必须标明 `Execute` / `Enable` / `Enable-Execute` / `Level-Command` 及对应参数分类（Execute 沿锁存 / Enable 实时读 / 配置仅 IDLE 采纳 / 安全实时读）。
+3. **跨周期握手判定（`H1–H6`）**：若存在跨任务调用且为“异步周期 + Execute + 需结果反馈”，明确使用 `ST_CmdInterface` + 四阶段电平握手（`FB_Commander` / `FB_Executor`），注明单一写入方。
+4. **状态机与仲裁优先级（`C6` / `N4`）**：显式列出仲裁优先级（`Reset > Stop > 业务动作`）；正常步 `0..899`（按 10/100 递增），错误步 `>= 900`（`STEP_ERROR_HANDLE = 900` 起）。
+5. **IO 与外部依赖边界**：前段读入、后段写出，核心算法与状态机不直接读写物理 IO。
 
 ---
 
-## 2. 目录结构与声明规范
+## 2. 命令、状态与跨周期握手要点（对应 `coding-spec.md` `C/H` 系列）
 
-```text
-Logical/<PkgName>/
-├─ Package.pkg               # Description: "V<ver> <功能> Need library: <libs>"
-├─ Global<PkgName>.typ       # 全局接口结构体（无则删除此文件）
-├─ Global<PkgName>.var       # 全局配置常量 + 唯一实例 g<PkgName>Ctrl（无则删除）
-└─ <TaskName>/               # 任务名 <= 10 字符，任务 Description 复制控制包注释
-   ├─ <TaskName>.c / .st
-   ├─ <TaskName>.typ         # 仅限内部类型
-   └─ <TaskName>.var         # 分区顺序：不变常量 -> 配置常量 -> FUB实例与局部变量
-```
+### 2.1 单 FB 内部规则（`C1–C8`）
+- **Execute 型**：
+  - 使用 `R_TRIG` 检测上升沿后立即锁存命令标志位与 Execute 参数副本，**不直接用 `R_TRIG.Q` 驱动状态跳转**（`C2`/`C3`）。
+  - `Busy` / `Done` / `Error` 严格互斥（IDLE 时全 FALSE）；**`Done` 保持 TRUE 直到对应命令输入回落为 FALSE**；`Error` 保持 TRUE 直到 `Reset` 上升沿。**严禁接收方私自清零调用方的命令输入**（`C4`）。
+  - 执行中收到新 Execute 命令按显式优先级仲裁（`Reset > Stop > 动作`）（`C6`）。
+- **Enable 型与 Level-Command 型（`C5`）**：
+  - 电平驱动，参数每周期实时读取；拥有独立 `Active` 输出，不占用 `Busy`/`Done`，与 Execute 并行互不干扰。
+  - 总使能 `Enable = FALSE` 时，不接受新 Execute，正在执行的 Execute 安全停止，输出强制清零/安全态。
+  - `Level-Command` 从 TRUE 回落 FALSE 时必须执行明确撤销动作。
+- **Enable-Execute 型**：前置 `Enable` 为 TRUE 时上升沿才有效；执行期间 `Enable` 撤销则安全中止。
+- **周期无关性（`C8`）**：调用方保持输入至看到 `Busy`/`Done`；不用 `TON`/`TOF` 整形脉冲。
 
-- **结构体约束**：类型名必带 `_typ` 后缀；**避免结构体数组**，采用“结构体内部成员数组（SoA）”并将数组成员放在结构体最末位置。
-- **注释强制**：文件头含版权/包/任务/作者/日期/版本/功能/变更记录；**每一个变量声明处必须写注释**（含单位如 `[ms]` 与命令复位模式）。
-- **数组双常量**：声明表用 `[0..CONST_MINUS_ONE]`；C 循环用 `i < CONST`；ST 循环用 `0 TO CONST_MINUS_ONE`；数组初始化元素个数必须与长度精确匹配。
-
----
-
-## 3. 核心数据流与交互逻辑（必须严格遵守）
-
-### 3.1 系统与任务数据流
-- **系统级**：`In（输入 IO 映射）→ Program（业务任务）→ Out（输出 IO 映射）`；IO 映射建议预留 `gSimEnable` 仿真旁路。
-- **任务内三段式**：前段处理外部输入映射 → 中段纯状态机与算法（不散落外部全局变量）→ 后段更新输出与 `monitor`。
-
-### 3.2 `Enable` / `Cmd` 三种复位协议（`.typ` 注释必写）
-| 模式 | 语义 | 命名建议 | 谁复位 | 规则 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Mode 1**（推荐） | 电平/使能 | `*Enable`、`*Jog`、`OnOff` | 调用方 | 任务只读不改写，按电平持续执行 |
-| **Mode 2**（默认首选） | 脉冲触发 | `start`、`stop`、`refresh`、`errorAck` | 任务立刻清零 | 受理当周期立即置 `0`，通过 `monitor` 反馈进度/结果 |
-| **Mode 3**（慎用） | 过程保持 | `*Process`、`restart` | 任务完成后清零 | **所有错误/取消分支必须强制清零**，防状态卡死 |
-
-### 3.3 单周期 5 步执行骨架
-1. **初始化门禁**：`if (!initOK) return;`（依赖配方时同时检查 `gRcpXxxCtrl.monitor.initOK`）。
-2. **常驻监控层**：每周期无条件刷新状态读取/错误读取 FUB，采用 **`FUB.Enable = !FUB.Error`** 实现单周期自愈；同步刷新 `g<PkgName>Ctrl.monitor.*`。
-3. **全局故障抢占**：底层硬件/轴报警时，用 `if (hasHwError && step < STEP_ERROR_HANDLE)` 切入 `STEP_ERROR_HANDLE (900)`，防止已在错误态时重复抢占。
-4. **状态机决策（`switch` / `CASE`）**：
-   - 空闲态（`STEP_WAIT_CMD` / `STEP_COMMAND`）主动清零无效的 `cmd.errorAck`，防残留误消将来报警。
-   - **高优先级打断（两阶段交接）**：执行步中收到 `cmd.stop` / `cmd.ctrlOff` 时，**不清零该命令**，仅拉低当前 FUB 的 `Execute = 0` 并退回 `STEP_COMMAND`，由下周期空闲态按统一优先级分发执行。
-   - 动作完成/被中断（`Done || CommandAborted`）：先置 `FUB.Execute = 0`，再切回空闲步。
-   - 动作失败（`Error`）：记录 `alarm.errorNr` 与 `monitor.errorStep`，置 `FUB.Execute = 0`，切入 `STEP_ERROR_HANDLE (900)`。
-5. **底部统一调用 FUB**：所有带 `Execute` 上升沿触发的 PLCopen/异步 FUB **必须放在 `switch`/`CASE` 外部底部每周期无条件调用**，保证 `Execute = 0` 在切步后被 FUB 真正执行复位。
-   - 传统异步 FUB（`DataObj`/`FileIO` 等）轮询三态：`status == 0` 完成、`status == 65535` 保持等待、其余非零进错误处理。
-
-### 3.4 错误清场与恢复闭环
-- 必须封装统一清场函数 **`ResetAllCmdAndFb()`**：清零全部 `cmd` + 拉低所有底层 FUB 的 `Enable/Execute`，在初始化与进入 `STEP_ERROR_HANDLE` 时调用。
-- 分级判错：优先处理底层硬件/轴错误，再处理上层 FUB 错误；确认复位（`errorAck`）后若底层处于 `ErrorStop` 先执行 Reset，**最终回到初始化就绪检查步**而非直接跳回空闲接客步。
-- 计时与对齐：`_INIT` 中用 `RTInfo` 获取 `cycTimeMs := cycle_time / 1000` 驱动全部超时计时，禁止写死周期数；`DatObj` 校验长度按 4 字节对齐 `(dataObjSize < struSize) || ((dataObjSize - struSize) >= 4)`。
+### 2.2 跨异步任务四阶段握手（`H1–H6`）
+- **单一写入方铁律**：`Command`（及配套参数）只由上级 Commander 写和复位；`Status` / `ErrorID` 只由下级 Executor 写和复位（`H2`）。
+- **先写参数、后写命令**：赋值参数后再置 `Command := CMD_EXECUTE`（`H4`）。
+- **四阶段闭环**：`CMD_EXECUTE → STS_BUSY → STS_DONE/ERROR → CMD_IDLE → STS_IDLE`；上电全初始化为 IDLE，带超时监控（`H3`/`H6`）。
+- **封装调用**：封装为 `FB_Commander` / `FB_Executor`（或等价 C 模块），每周期在 `switch`/`CASE` 外无条件调用（`H5`）。
 
 ---
 
-## 4. C / ST 零警告与避坑红线
+## 3. B&R AS6 工程结构与单周期执行骨架（对应 `N/B` 系列）
 
-- **库替换**：禁用 `AsString` / `AsMath` → 用 `AsBrStr` / `AsBrMath`；C 含 `<string.h>` 时禁用变量名 `index`。
-- **强转规范**：FUB 地址入参强制 `(UDINT)&var`；`UDINT` 传 `memcpy` 强转 `(void*)`；`USINT[]` 传 `strcpy` 强转 `(char*)`。
-- **类型安全**：整数转浮点除法显式 `(REAL)x / 2.0f`；禁止有符号与无符号直接比较；**禁止对 `REAL` 用 `abs()`**（改用 `ABS(x)` 宏或 `if (x < 0) x = -x;`）。
-- **语法与格式**：`switch` 每分支必写 `break` + `default:`；行首统一 Tab（4 字符宽），运算符前后加空格；文件末尾必有空行；零全角中文标点；优先使用 `LoopConR` / `MT*` 等官方标准算法库。
+- **目录边界**：
+  - Tier 1 库放 `base_prj/Logical/Libraries/<LibName>/`（`.fun` / `.typ` / `.var` / `.c` / `.h`），周期路径零 `malloc`/`free`、零 Logger 调用、内部状态收拢在 `Internal` 结构体（`B1`）。
+  - Tier 2 控制包放 `base_prj/Logical/<PkgName>/`（`Package.pkg`、`Global<PkgName>.typ/.var`、`<TaskName>/`，任务名 ≤ 10 字符，`N2`）。
+- **数据结构约束（`N3`）**：避免结构体数组，优先成员数组（SoA）并将数组置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`，C 循环 `i < CONST`，ST 循环 `0 TO CONST_MINUS_ONE`）。
+- **单周期 5 步骨架（Tier 2 任务）**：
+  1. 初始化门禁（`if (!initOK) return;`）。
+  2. 常驻监控层（监控类 FUB 采用 `Enable = !Error` 单周期自愈，同步刷新 `Monitor`）。
+  3. 命令沿检测、参数锁存与显式优先级仲裁 + 跨周期 `FB_Executor`/`FB_Commander` 驱动。
+  4. 状态机决策（`switch` / `CASE`），全局硬件故障抢占仅在 `step < STEP_ERROR_HANDLE` 时触发。
+  5. **底部统一调用异步 FUB（`B2`）**：所有带 `Execute` 的 PLCopen/异步 FUB 必须在 `switch`/`CASE` 外底部每周期无条件调用，保证 `Execute = 0` 真正生效。
+- **周期计时与清场（`B3`）**：`_INIT` 中用 `RTInfo` 获取扫描周期，禁止写死周期数；封装统一底层 FUB 复位清场函数（仅拉低内部 FUB，不越权写上级 `Command`）。
+
+---
+
+## 4. C / ST 零警告与避坑红线（`B4–B6`，AS6 / GCC 11.3）
+
+- **库替换**：禁用 `AsString` / `AsMath` → 使用 `AsBrStr` / `AsBrMath`；C 含 `<string.h>` 时禁用变量名 `index`。
+- **类型与强转**：单精度浮点字面量加 `f` 后缀；整数转浮点显式 `(REAL)x / 2.0f`；禁止有符号与无符号直接比较；**禁止对 `REAL` 用 `abs()`**（改用 `fabsf()` 或 `ABS(x)` 宏）；FUB 地址入参强转 `(UDINT)&var`。
+- **语法与格式**：`switch` 每分支必写 `break` + `default:`；禁止无界 `strcpy`；文件末尾保留换行；零全角中文标点；修改任何 `.pkg`/`.prg`/`Cpu.sw` 后必须跑 `plc-cli inspect -p base_prj --json`（`B6`）。
 
 ---
 
 ## 5. 交付前强制自检清单
 
-- [ ] 控制包名 Pascal 且 C/ST 一致；任务名 ≤ 10 字符；包与任务注释含 `V<ver> <功能> Need library: <libs>`
-- [ ] 对外仅一个 `g<PkgName>Ctrl`；无调试变量；无结构体数组；数组位于成员末尾且配对 `_MINUS_ONE`
-- [ ] 每个变量均有注释；每个 `cmd` 注明 Mode 1/2/3；存在 `ResetAllCmdAndFb()` 并在错误步清场
-- [ ] 带 `Execute` 的 FUB 全部在 `switch`/`CASE` 底部无条件调用；监控 FUB 采用 `Enable = !Error`
-- [ ] 步号分段（正常 `< 900`，错误 `>= 900`）；空闲态清残留 `errorAck`；计时基于 `RTInfo`
-- [ ] 无 `AsString`/`AsMath`；C 零警告（强转、无 `index`、无 `abs(REAL)`、无漏 `break`、末尾换行、纯 Tab、无全角符）
-- [ ] 提示工程师在 AS 中核对 `Cpu.sw` 的 `In → Program → Out` 挂载顺序与官方库版本
+- [ ] 命令全部分类（`C1`），无接收方私自清零调用方命令（`C4`）
+- [ ] Execute 参数在沿拍锁存（`C3`）；`Busy`/`Done`/`Error` 互斥；`Done` 保持至输入回落；仲裁优先级显式声明（`C6`）
+- [ ] 跨异步周期 Execute 命令采用单一写入方 + 四阶段电平握手，先写参数后写命令（`H1–H6`）
+- [ ] 数组置于结构体末尾并配对 `_MINUS_ONE`（`N3`）；带 `Execute` 的底层 FUB 全部在 `switch` 外底部无条件调用（`B2`）
+- [ ] C/ST 编译 `0 error`、新增/修改文件 `0 warning`（`A1`）；`plc-cli inspect -p base_prj --json` 通过（`B6`）

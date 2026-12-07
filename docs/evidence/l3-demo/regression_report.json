@@ -1,0 +1,55 @@
+{
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "results": [
+    {
+      "case": "TC01_DisabledOutputsZero",
+      "status": "PASS",
+      "elapsed_ms": 2447.4,
+      "detail": "All outputs strictly zero when Enable=FALSE"
+    },
+    {
+      "case": "TC02_BasicLinearScale",
+      "status": "PASS",
+      "elapsed_ms": 2357.3,
+      "detail": "Input=50.0 -> Output=5.000, Clamped=False"
+    },
+    {
+      "case": "TC03_ClampEnabledHighLow",
+      "status": "PASS",
+      "elapsed_ms": 1005.5,
+      "detail": "Low=0.00(clamped), High=10.00(clamped)"
+    },
+    {
+      "case": "TC04_ClampDisabledExtrapolate",
+      "status": "PASS",
+      "elapsed_ms": 2078.9,
+      "detail": "ClampEnable=FALSE: Input=150.0 -> Output=15.000"
+    },
+    {
+      "case": "TC05_UpdateLatchAndHoldHandshake",
+      "status": "PASS",
+      "elapsed_ms": 1906.6,
+      "detail": "Latched on edge: Output 5.00 -> 10.00, UpdateDone held until fall"
+    },
+    {
+      "case": "TC06_InvalidInputRangeError",
+      "status": "PASS",
+      "elapsed_ms": 1700.1,
+      "detail": "InMax<=InMin rejected with StatusID=-1070000001"
+    },
+    {
+      "case": "TC07_InvalidOutputClampRangeErrorAndRecovery",
+      "status": "PASS",
+      "elapsed_ms": 3575.3,
+      "detail": "Fault -1070000002 latched and recovered cleanly on valid Update"
+    },
+    {
+      "case": "TC08_TraceSweepCapture",
+      "status": "PASS",
+      "elapsed_ms": 1257.4,
+      "detail": "Captured 12 samples @20ms, Output: 0.00 -> 10.00"
+    }
+  ]
+}

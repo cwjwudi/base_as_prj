@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "ok": true,
+    "trace_id": "trace-20261207-051338-559d7048",
+    "state": "stopped",
+    "target": "arsim_slot2",
+    "variables": [
+      "gScaleTest.Input",
+      "gScaleTest.Output"
+    ],
+    "requested_interval_ms": 20,
+    "duration_seconds": 5,
+    "sample_count": 12,
+    "dropped_samples": 31,
+    "elapsed_ms": 868,
+    "actual_interval_ms": 125.0,
+    "last_sample": [
+      100.0,
+      10.0
+    ],
+    "error_count": 0,
+    "error_code": null,
+    "trace_file": "C:\\Users\\CNWECUI2\\codex_ws\\br_device_autodev\\var\\traces\\trace-20261207-051338-559d7048.jsonl"
+  },
+  "sample_count": 12,
+  "first": [
+    0,
+    0.0,
+    0.0
+  ],
+  "last": [
+    827,
+    100.0,
+    10.0
+  ]
+}

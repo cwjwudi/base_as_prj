@@ -27,8 +27,8 @@ plc-cli daemon restart --json
 plc-cli daemon stop --json
 
 # Install this skill into a downstream PLC project (default: agents,gemini,codex,cursor)
-plc-cli install-skill --project-dir C:\ws\p101_inmay_at --force --json
-plc-cli install-skill --project-dir C:\ws\p101_inmay_at --targets agents cursor --force --json
+plc-cli install-skill --project-dir <project_dir> --force --json
+plc-cli install-skill --project-dir <project_dir> --targets agents cursor --force --json
 ```
 
 ## Project, Environment & Build

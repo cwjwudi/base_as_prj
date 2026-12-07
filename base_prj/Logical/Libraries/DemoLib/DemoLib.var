@@ -1,0 +1,5 @@
+VAR CONSTANT
+	demoERR_NONE : DINT := 0; (*No error*)
+	demoERR_INVALID_RANGE : DINT := -1070000001; (*Invalid input range: InMax <= InMin*)
+	demoERR_INVALID_OUT_LIMIT : DINT := -1070000002; (*Invalid output clamp range: OutMax < OutMin*)
+END_VAR

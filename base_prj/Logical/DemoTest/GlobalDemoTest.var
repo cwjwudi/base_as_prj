@@ -1,0 +1,3 @@
+VAR
+	gScaleTest : DemoTestCtrl_typ; (*Single external interface for DemoScale L3 test harness*)
+END_VAR

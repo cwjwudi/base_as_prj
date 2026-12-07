@@ -5,6 +5,11 @@ _featlib_backup/
 # br-plc-toolchain local symbol catalog & caches
 .br-auto-dev/
 
+# Legacy/client-specific agent folders (SSOT is .agents/)
+.codex/
+.cursor/
+.gemini/
+
 # Python caches
 __pycache__/
 *.pyc

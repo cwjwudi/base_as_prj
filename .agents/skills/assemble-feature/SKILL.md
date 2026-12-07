@@ -9,6 +9,10 @@ description: 从 featlib 模板库把指定功能装配进目标 AS 工程（先
 
 用户说「加入用户管理 / IMA / 温度控制 / CSV 采集」或「把 xxx 功能装进工程」时使用。
 
+## 前提
+
+功能库根目录默认为项目内 `featlib/`，可用环境变量 `FEATLIB_ROOT` 指定。找不到时询问用户库位置，不要自行创建。
+
 ## 步骤
 
 1. 读 `featlib/features/index.md`，确认功能 `id`。
