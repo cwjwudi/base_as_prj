@@ -16,20 +16,22 @@ p000_base_as_prj/
 ├── CLAUDE.md                        # 薄指针（@AGENTS.md）
 ├── README.md                        # 本说明 + 5 分钟跑通 DEMO + 新项目初始化清单
 ├── todo.md                          # 全局交付与验收索引（按日期倒序）
-├── .agents/skills/                  # 唯一 Skills 事实源（br-plc-toolchain / create-fb / ashelp）
+├── .agents/skills/                  # 唯一 Skills 事实源（fb-dev-pipeline / br-plc-toolchain / create-fb / ashelp）
 ├── base_prj/                        # B&R AS6 工程（纯 ASCII 路径）
 │   ├── br-auto-dev.json             # 工具链目标、IP 与安全策略唯一事实源
 │   ├── Logical/Libraries/DemoLib/   # [DEMO] 通用 ANSI-C 库（DemoScale：线性缩放与限幅）
 │   ├── Logical/DemoTest/            # [DEMO] L3 测试控制包（ScaleTest，挂载 Cyclic#1）
 │   └── Physical/Config1/PC/Cpu.sw   # 任务调度入口
-├── tests/                           # 可重复执行的 PviClient 自动化回归脚本
+├── tests/                           # 可重复执行的 PviClient / ScenarioRunner 自动化回归脚本
+│   ├── templates/                   # 标准 ScenarioRunner 回归模板（fb_scenario_template.py）
 │   └── test_demo_scale.py
 └── docs/
     ├── spec/                        # 编码与架构规范唯一正文（后续升级均在此演进）
     │   ├── plc-command-status-design-guide.md
     │   ├── coding-spec.md
     │   └── warning-baseline.md
-    ├── templates/                   # 标准协作单据与 MCP 声明模板（brief / card / plan / decision-gate / mcp.example.json）
+    ├── specs/                       # 已填写的功能块需求规格书（示例：fb-spec-multi-filter.md）
+    ├── templates/                   # 标准协作单据模板（fb-spec / fb-delivery-report / task-brief / task-card / decision-gate）
     ├── tasks/                       # 任务看板单（NNN-🚧/✅-主题.md）
     └── evidence/                    # 只读实测构建与仿真证据归档（l2-demo/、l3-demo/）
 ```
@@ -38,25 +40,30 @@ p000_base_as_prj/
 
 ## 5 分钟跑通 DEMO 闭环（L1 → L2 → L3）
 
-### 前置依赖：`br-plc-toolchain`
+### 标准功能块自动化开发流程（Spec-to-Report）
+1. 复制 `docs/templates/fb-spec.md` 到 `docs/specs/fb-spec-<模块名>.md`，填好接口、算法、错误码与业务验收用例（参考已填好的多模式滤波器示例 `docs/specs/fb-spec-multi-filter.md`）。
+2. 直接发送给 AI（例如：“按 `docs/specs/fb-spec-multi-filter.md` 全自动执行开发”）。
+3. AI 按 `.agents/skills/fb-dev-pipeline/SKILL.md` 自动完成：源码与测试桩生成 → L1 `inspect` → L2 `build --ruc` 自愈 → L3 ARsim 部署、`ScenarioRunner` 回归、Trace 与 Logger 核查 → 释放 ARsim → 输出统一报告 `docs/evidence/<fb>-YYYY-MM-DD/report.md`。
+
+### 前置依赖：`br-plc-toolchain`（对齐 `0.21.x`）
 - **工具链仓库地址**：`https://github.com/cwjwudi/br_device_autodev`
-- 若新环境尚未安装工具链，请先克隆并按其 README 初始化，再设置环境变量 `BR_PLC_TOOLCHAIN_ROOT` 指向工具链根目录（例如 `setx BR_PLC_TOOLCHAIN_ROOT "C:\path\to\br_device_autodev"`）。
+- 若新环境尚未安装工具链，请先克隆并按其 README 完成全局安装，确保全局命令 `plc-cli` 与 `plc-python` 可在 `PATH` 中直接调用（支持纯 Python 全局排队构建、`5~20 ms` 零改动 PVI Trace、官方 `CoTrace` 1 ms 硬实时采集与 `ScenarioRunner` 自动化回归）。
 
 ```powershell
 # 1. L1 静态 XML 与引用完整性体检
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd inspect -p base_prj --json
+plc-cli inspect -p base_prj --json
 
 # 2. L2 工程校验 + 编译 + RUC 打包
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd validate -p base_prj -t arsim --json
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd build -p base_prj -t arsim --ruc --json
+plc-cli validate -p base_prj -t arsim --json
+plc-cli build -p base_prj -t arsim --ruc --json
 
 # 3. L3 启动隔离槽位 ARsim（避免与 127.0.0.1 冲突）并运行 PviClient 自动化回归
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd arsim provision -p base_prj -t arsim_slot2 --readiness run --execute --json
-& "$env:BR_PLC_TOOLCHAIN_ROOT\.venv\Scripts\python.exe" tests\test_demo_scale.py arsim_slot2
+plc-cli arsim provision -p base_prj -t arsim_slot2 --readiness run --execute --json
+plc-python tests\test_demo_scale.py arsim_slot2
 
 # 4. 检查 Logger 并停止释放 ARsim
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd logger read -p base_prj -t arsim_slot2 --mode aggregate --min-severity warning --json
-.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd arsim stop -p base_prj -t arsim_slot2 --execute --json
+plc-cli logger read -p base_prj -t arsim_slot2 --mode aggregate --min-severity warning --json
+plc-cli arsim stop -p base_prj -t arsim_slot2 --execute --json
 ```
 
 ---

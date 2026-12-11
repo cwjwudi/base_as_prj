@@ -1,14 +1,15 @@
-# Local Toolchain Binding
+# Local Toolchain Commands
 
 - **Upstream Repository**: `https://github.com/cwjwudi/br_device_autodev`
 
-The launcher must know where the `br_device_autodev` toolchain checkout lives. Resolve it in this order:
+Use the globally installed commands directly from `PATH` (no `BR_PLC_TOOLCHAIN_ROOT` environment variable or project-local wrapper script is required):
 
-1. Environment variable `BR_PLC_TOOLCHAIN_ROOT` = directory containing `plc-cli.cmd` (recommended, set once per machine, e.g. `setx BR_PLC_TOOLCHAIN_ROOT "<path>\br_device_autodev"`).
-2. `plc-cli` already available on `PATH` (use it directly instead of the launcher).
+- **CLI**: `plc-cli <subcommand> ... --json`
+- **Python Runtime (for `PviClient` SDK scripts)**: `plc-python <script.py> ...`
 
-Derived paths (`<TOOLCHAIN_ROOT>` = the value of `BR_PLC_TOOLCHAIN_ROOT`):
+Verify installation in any terminal:
 
-- **CLI Launcher**: `<TOOLCHAIN_ROOT>\plc-cli.cmd`
-- **Python Runtime (for PviClient SDK)**: `<TOOLCHAIN_ROOT>\.venv\Scripts\python.exe` (set up by the toolchain if missing)
-- **SDK PYTHONPATH**: `<TOOLCHAIN_ROOT>\src` (only needed if the SDK is not editable-installed)
+```powershell
+plc-cli --version
+plc-python -c "import br_plc_toolchain; print(br_plc_toolchain.__file__)"
+```

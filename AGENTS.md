@@ -8,14 +8,14 @@
 
 - **技术基线**：B&R Automation Studio `6.7.0.187`（WorkingVersion `6.5`）、AR `6.7.8`、GCC `11.3.0`、PVI6；默认配置 `Config1` / CPU `PC (PC_any)`；AS 工程根目录为 **`base_prj/`**（入口 `base_prj/base_prj.apj`、`base_prj/br-auto-dev.json`、`base_prj/Physical/Config1/PC/Cpu.sw`）。
 - **路径纯 ASCII 铁律**：`BR.AS.Build.exe` 严禁工程全路径出现中文、空格或特殊符号（否则报 `error 102`）；所有新增 PLC 源码必须置于 `base_prj/Logical/` 下。
-- **先确认后动手**：收到开发需求后，先用 **3~5 行**简述以下 4 项，待用户确认后再改代码：
+- **先确认后动手**（`fb-spec` 全自动模式除外）：收到常规开发需求后，先用 **3~5 行**简述以下 4 项，待用户确认后再改代码；若用户提交已填完的 `docs/specs/fb-spec-*.md` 且勾选全自动执行，则直接按 `.agents/skills/fb-dev-pipeline/SKILL.md` 端到端执行至目标验收等级并产出报告（仅在规格有歧义或自愈超限时暂停）：
   1. 目标、分层（Tier 1 通用库 / Tier 2 控制包）与选定骨架（A/B/C/D）；
   2. 修改范围与明确的非范围；
   3. 验收等级（L0 / L1 / L2 / L3 / L4）；
   4. 潜在风险或待澄清点（无则写“无”）。
 - **工具链与安全底线**：
   - 所有 `plc-cli` 命令统一带 `--json` 并显式传 `-p base_prj`，严禁猜测目标/IP（以 `base_prj/br-auto-dev.json` 为唯一来源）；变更状态操作必须显式传 `-t <target>` 与 `--execute`。
-  - 严禁导入/反射 `tools.mcp_server.toolchain` 私有内部实现，仅允许 `.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd` 与 `from br_plc_toolchain import PviClient`。
+  - 严禁导入/反射 `tools.mcp_server.toolchain` 私有内部实现，仅允许使用全局安装的 `plc-cli` 与 `plc-python`（`from br_plc_toolchain import PviClient`）。
   - `production` 目标永久禁写/禁下载/禁重启；严禁操作 Safety 对象/日志与未授权物理 IO；严禁抢占他人 ARsim IP；不提交 `Temp/`、`Binaries/`、`Diagnosis/`、`*.set`。
 
 ---
@@ -26,7 +26,7 @@
 - **L0 只读盘点 / 审阅**：仅分析设计、接口与代码风险，**严禁改代码或写盘**。
 - **L1 编码与静态检查**：按 `docs/spec/coding-spec.md` 编写源码，并执行 `plc-cli inspect -p base_prj --json`（校验 XML/引用完整性）。
 - **L2 构建与基线门禁**：`plc-cli validate -p base_prj -t arsim --json` + `plc-cli build -p base_prj -t arsim --ruc --json`，构建摘要归档至 `docs/evidence/l2-YYYY-MM-DD/`。
-- **L3 ARsim 闭环回归**：`arsim provision --readiness run --execute` 部署后，用 `tests/` 下的 `PviClient` 脚本 + `plc-cli trace`（最低 20 ms）+ `logger read` 验证，证据归档至 `docs/evidence/l3-YYYY-MM-DD/`，测完停止释放 ARsim。
+- **L3 ARsim 闭环回归**：`arsim provision --readiness run --execute` 部署后，用 `tests/` 下的 `PviClient`/`ScenarioRunner` 脚本 + `plc-cli trace`（`5~20 ms`，硬实时 1 ms 可用 `cotrace`）+ `logger read` 验证，证据归档至 `docs/evidence/l3-YYYY-MM-DD/`，测完停止释放 ARsim。
 - **L4 实物硬件切换**：上真实 PLC / 伺服台架前，**必须先审批 `docs/templates/decision-gate.md`**，走 `download check` → `download run`。
 
 ### 2.2 有效门禁判定标准
@@ -58,6 +58,7 @@
 
 | 场景 | 必须先加载的 Skill（唯一目录 `.agents/skills/`） |
 | :--- | :--- |
+| 按 `fb-spec-*.md` 端到端自动完成功能块开发、编译、L3 回归与报告 | `.agents/skills/fb-dev-pipeline/SKILL.md` |
 | 编译、ARsim 部署、下载、PVI 读写/Trace、Logger、库查询 | `.agents/skills/br-plc-toolchain/SKILL.md` |
 | 新建、改造或评审 B&R 功能块 / 控制包（C / ST） | `.agents/skills/create-fb/SKILL.md` |
 | 查阅 B&R 官方 API、mapp、ACOPOS ParID、错误码与社区排错 | `.agents/skills/ashelp/SKILL.md`（配置了 `as-help-mcp` / `ashelp` MCP 时同步配套使用；排错可辅以 `br-community-mcp`，详见 `README.md`） |

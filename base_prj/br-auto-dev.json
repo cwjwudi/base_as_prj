@@ -18,9 +18,9 @@
   },
   "pvi": {
     "enabled": true,
-    "write_policy": "blacklist",
+    "write_policy": "allow_all",
     "read_whitelist": [],
-    "write_blacklist": [],
+    "write_whitelist": [],
     "restore_writes": [],
     "validation_variables": []
   }

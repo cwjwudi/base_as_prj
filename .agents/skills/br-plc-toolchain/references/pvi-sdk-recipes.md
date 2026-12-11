@@ -2,7 +2,7 @@
 
 Use the public `PviClient` SDK when a workflow requires multi-step closed-loop orchestration (*write command -> wait condition -> staged high-density tracing -> transition assertions*), >128 variable reads, or automated regression scripts.
 
-Run scripts with the toolchain's interpreter `<TOOLCHAIN_ROOT>\.venv\Scripts\python.exe` (with `PYTHONPATH=<TOOLCHAIN_ROOT>\src` if not editable-installed; see `references/local-toolchain.md`).
+Run scripts with the globally installed `plc-python` command (e.g. `plc-python tests\test_demo_scale.py`; see `references/local-toolchain.md`).
 
 ## Standard Closed-Loop Template
 
@@ -25,6 +25,29 @@ with PviClient.from_project(r"C:\path\to\project", target="arsim") as plc:
 - **Structure expansion & snapshot**: `plc.expand_variable("Main:stCtrl", max_depth=3)` or `plc.read_structure("Main:stCtrl")`.
 - **Policy-checked batch writes**: `plc.write_many({"Main:bStart": True, "Main:nSpeed": 1200}, execute=True)` — runs preflight `RuntimePolicy` checks on every item before writing and performs unified readback verification.
 - **Controlled restart**: `plc.restart(mode="warm", execute=True)` (blocked on `production`).
+
+## High-Frequency Tracing & Official CoTrace
+
+- **PVI Trace (`>=5 ms`, up to 128 vars)**: pass `sampling_mode="auto"` (default; selects ANSL `cyclic_push` for `<=50 ms` with `>=4` vars, and Win32 `hEvent` async C-API batch read otherwise), or explicitly `"cyclic_push"`, `"async_batch"`, `"polling_fast"`.
+- **Official B&R `CoTrace` (`CoTraceClient`)**: for `1 ms` / `400 us` hard real-time recording, triggers, and ACOPOS ParIDs when `CoTraceAgent` (upstream `docs/examples/cotrace_agent/`) is deployed:
+  ```python
+  from br_plc_toolchain import CoTraceClient, CoTraceSpec, PviClient
+
+  with PviClient.from_project(r"C:\path\to\project", target="arsim") as plc:
+      ct = CoTraceClient(plc)
+      spec = CoTraceSpec(
+          data_points=["gPos", "Main:gVel"],
+          duration_seconds=1.0,
+          sample_time_seconds=0.001,
+          pv_task_class=1,
+          file_device="USER",
+          file_name="cli_trace",
+      )
+      res = ct.run(spec, execute=True, local_user_dir=r"C:\path\to\runtime\USER")
+      print(res["csv_path"], res["parsed"]["interval_p50_ms"])
+  ```
+- **Continuous `<=1 ms` PLC Ring Buffer (`RingBufferCollector`)**: pair upstream `docs/examples/plc_ring_buffer_template.st` with `plc.collect_ring_buffer(RingBufferSpec(...), duration_seconds=60, poll_interval_ms=50)` for multi-minute/hour lossless streaming.
+- **Reusable Regression Scenarios**: use `from br_plc_toolchain import ScenarioRunner` (auto-trace, auto-logger snapshot on failure, `finally` variable restore, JSON + Markdown reports).
 
 ## Post-Mortem Trace Analysis (`var/traces/*.jsonl`)
 

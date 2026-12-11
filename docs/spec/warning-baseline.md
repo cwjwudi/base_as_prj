@@ -6,8 +6,8 @@
 
 | 检查项 / 构建配置 | 命令 | 基线数值（Error / Warning / Security Risk） | 采样日期 | 依据任务 |
 | --- | --- | --- | --- | --- |
-| AS6 ARsim Build (`Config1`, `--ruc`) | `.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd build -p base_prj -t arsim --ruc --json` | `0 error / 0 warning / 4 security risk`（804, 834, 835, 845） | 2026-12-07 | `001` |
-| Static Inspect (`base_prj`) | `.\.agents\skills\br-plc-toolchain\scripts\plc-cli.cmd inspect -p base_prj --json` | `0 error / 0 warning`（`integrity.ok = true`） | 2026-12-07 | `001` |
+| AS6 ARsim Build (`Config1`, `--ruc`) | `plc-cli build -p base_prj -t arsim --ruc --json` | `0 error / 0 warning / 4 security risk`（804, 834, 835, 845） | 2026-12-07 | `001` |
+| Static Inspect (`base_prj`) | `plc-cli inspect -p base_prj --json` | `0 error / 0 warning`（`integrity.ok = true`） | 2026-12-07 | `001` |
 
 ## 2. 高风险阻断项（即使未超基线也阻断）
 - 新增/修改文件中的**任意 warning**；
