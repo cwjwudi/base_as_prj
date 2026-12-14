@@ -6,7 +6,7 @@
 
 ## 1. 工程环境与协作红线
 
-- **技术基线**：B&R Automation Studio `6.7.0.187`（WorkingVersion `6.5`）、AR `6.7.8`、GCC `11.3.0`、PVI6；默认配置 `Config1` / CPU `PC (PC_any)`（当前 `Cyclic#1` 周期 `100 ms`）；AS 工程根目录为 **`base_prj/`**（入口 `base_prj/base_prj.apj`、`base_prj/br-auto-dev.json`、`base_prj/Physical/Config1/PC/Cpu.sw`）。
+- **技术基线**：当前项目的 AS/AR/GCC/PVI 版本、默认配置/CPU、任务类周期及 AS 工程根目录以 **`docs/spec/project-profile.md`** 为唯一来源（本底座默认 AS `6.7.0.187` / AR `6.7.8` / `Config1` / `base_prj/`）。
 - **路径纯 ASCII 铁律**：`BR.AS.Build.exe` 严禁工程全路径出现中文、空格或特殊符号（否则报 `error 102`）；所有新增 PLC 源码必须置于 `base_prj/Logical/` 下。
 - **先确认后动手**（`fb-spec` 全自动模式除外）：收到常规开发需求后，先用 **3~5 行**简述以下 4 项，待用户确认后再改代码；若用户提交已填完的 `docs/specs/fb-spec-*.md` 且勾选全自动执行，则直接按 `.agents/skills/fb-dev-pipeline/SKILL.md` 端到端执行至目标验收等级并产出报告（仅在规格有歧义或自愈超限时暂停）：
   1. 目标、分层（Tier 1 通用库 / Tier 2 控制包）与选定骨架（A/B/C/D）；

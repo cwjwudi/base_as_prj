@@ -89,8 +89,14 @@ plc-cli arsim stop -p base_prj -t arsim_slot2 --execute --json
 ## 规范维护与下游同步约定
 
 - 编码与架构规范的**唯一事实源**为 `docs/spec/`（其中 `coding-spec.md` 采用稳定编号与版本号演进）；
-- 升级规范时优先更新 `docs/spec/`，仅在影响代码模板时同步 `.agents/skills/create-fb/`，保持 `AGENTS.md` ≤ 150 行；
-- 下游业务项目只需同步 `docs/spec/`（保留各自的 `warning-baseline.md`）与 `.agents/skills/` 即可完成规范升级。
+- 项目私有环境信息（AS/AR 版本、CPU、任务周期、工程路径）独立存放于 `docs/spec/project-profile.md`，与通用 `AGENTS.md` 解耦；
+- 升级多个下游业务项目时，直接运行底座内置白名单同步脚本（自动覆盖通用 Skills/规范/模板与 `AGENTS.md`，清理已废弃文件，**永不覆盖** `base_prj/`、`br-auto-dev.json`、`warning-baseline.md`、`project-profile.md` 及业务任务/测试）：
+  ```powershell
+  # 先预览差异
+  .\scripts\sync-framework.ps1 -Targets "C:\ws\p007_beizisuo_tension","C:\ws\p008_other" -DryRun
+  # 确认无误后执行同步
+  .\scripts\sync-framework.ps1 -Targets "C:\ws\p007_beizisuo_tension","C:\ws\p008_other"
+  ```
 
 ---
 
