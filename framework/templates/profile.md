@@ -9,4 +9,4 @@
 | 配置 / CPU / Cpu.sw | 待核实 |
 | 任务类、周期与用途 | 待核实 |
 
-目标及 IP 仅取自所选工程同目录 br-auto-dev.json。
+目标及 IP 仅取自所选工程同目录 `br-auto-dev.json`。`127.0.0.1` 保留给工程师在 AS 中手动仿真，自动化仿真槽位从 `127.0.0.2` 起分配（建议配置 10 个槽位 `127.0.0.2`~`127.0.0.11`，参考 `framework/templates/br-auto-dev.example.json`）。

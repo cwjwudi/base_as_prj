@@ -17,7 +17,7 @@
 - **工具链与安全底线**：
   - 所有工程级 `plc-cli` 命令统一带 `--json` 并显式传 `-p $apj`，严禁猜测目标/IP（以 `<AS>/br-auto-dev.json` 为唯一来源）；目标变更操作必须显式传 `-t <target>` 与 `--execute`。
   - 严禁导入/反射 `tools.mcp_server.toolchain` 私有内部实现，使用全局最新安装，不锁定版本。仅允许使用全局安装的 `plc-cli` 与 `plc-python`（`from br_plc_toolchain import PviClient`）。
-  - `production` 目标永久禁写/禁下载/禁重启；严禁操作 Safety 对象/日志与未授权物理 IO；严禁抢占他人 ARsim IP；不提交 `Temp/`、`Binaries/`、`Diagnosis/`、`*.set`。
+  - `production` 目标永久禁写/禁下载/禁重启；严禁操作 Safety 对象/日志与未授权物理 IO；严禁使用 `127.0.0.1`（保留给 AS 手动仿真，AI 仿真从 `127.0.0.2` 起选槽）或抢占他人 ARsim IP；不提交 `Temp/`、`Binaries/`、`Diagnosis/`、`*.set`。
 
 ---
 

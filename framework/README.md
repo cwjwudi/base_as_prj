@@ -92,8 +92,8 @@ $clients = @('C:\ws\machine_a', 'C:\ws\machine_b')
 | --- | --- |
 | `framework/`、`AGENTS.md`、`CLAUDE.md`、三个框架技能 | 按同名文件新增或更新。保留额外文件。需要保留自有 AGENTS.md 时传 `-IncludeAgentsMd:$false`，自行合并入口 |
 | 工具链技能 | 缺少时初始化定位入口。已有安装由工具链维护，框架不覆盖 |
-| 根 README、customer 说明、项目档案、基线、交付索引 | 仅补缺。优先沿用目标本地旧档案和基线，禁止传播母版的客户资料 |
-| AS 工程、客户需求、测试、证据、看板及额外技能 | 不覆盖、不清理，不复制母版示例。首次创建缺少的目录 |
+| 根 README、`.gitignore`、customer 说明、项目档案、基线、交付索引 | 仅补缺。优先沿用目标本地旧档案和基线，禁止传播母版的客户资料 |
+| AS 工程、客户需求、测试、证据、看板及额外技能 | 不覆盖、不清理，不复制母版示例。首次创建缺少的目录并为空目录补 `.gitkeep` |
 
 **旧项目迁移**。原 `docs/specs/` 对应 `customer/requirements/`，`docs/tasks/`、`docs/evidence/` 对应 `delivery/tasks/`、`delivery/evidence/`。同步不会移动旧客户文件。迁移时保留原始数据、核对链接与项目档案。旧 `docs/spec/project-profile.md` 和 `warning-baseline.md` 仅在新路径不存在时从该客户仓库复制。
 

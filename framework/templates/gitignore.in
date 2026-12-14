@@ -1,0 +1,25 @@
+# br-plc-toolchain local symbol catalog & caches
+.br-auto-dev/
+
+# Legacy/client-specific agent folders (SSOT is .agents/)
+.codex/
+.cursor/
+.gemini/
+.mcode/
+
+# Local MCP configs & help indexes (do not commit machine-specific paths/indexes)
+.mcp.json
+.agents/mcp_config.json
+.vscode/mcp.json
+.as-help-index/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# AS projects may be at the repository root or in a custom folder
+Temp/
+Binaries/
+Diagnosis/
+*.set
+*.isopen

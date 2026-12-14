@@ -25,6 +25,7 @@ $seed = @{
     'README.md' = 'framework\templates\start.md.in'
     'todo.md' = 'framework\templates\todo.md.in'
     'delivery\README.md' = 'framework\templates\delivery-guide.md.in'
+    '.gitignore' = 'framework\templates\gitignore.in'
 }
 $legacy = @{
     'customer\config\profile.md' = 'docs\spec\project-profile.md'
@@ -84,7 +85,14 @@ foreach ($target in $Targets) {
             if (Test-Path -LiteralPath $old -PathType Leaf) { $files[$file] = $old }
         }
     }
-    foreach ($path in ($directories + @($files.Keys))) { Assert-FrameworkPath $root $path }
+    $gitkeeps = @()
+    foreach ($dir in $directories) {
+        $dst = Join-Path $root $dir
+        if (!(Test-Path -LiteralPath $dst) -or @(Get-ChildItem -LiteralPath $dst -Force).Count -eq 0) {
+            $gitkeeps += (Join-Path $dir '.gitkeep')
+        }
+    }
+    foreach ($path in ($directories + @($files.Keys) + $gitkeeps)) { Assert-FrameworkPath $root $path }
     foreach ($dir in $directories) {
         $dst = Join-Path $root $dir
         if (!(Test-Path -LiteralPath $dst)) {
@@ -93,6 +101,15 @@ foreach ($target in $Targets) {
         }
     }
     $changes = 0
+    foreach ($keep in ($gitkeeps | Sort-Object)) {
+        Write-Output "[ADD] $keep"
+        $changes++
+        if (!$DryRun) {
+            $dst = Join-Path $root $keep
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dst)) | Out-Null
+            [IO.File]::WriteAllText($dst, '')
+        }
+    }
     foreach ($file in ($files.Keys | Sort-Object)) {
         $src = $files[$file]
         $dst = Join-Path $root $file

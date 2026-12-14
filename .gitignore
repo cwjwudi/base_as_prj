@@ -5,6 +5,7 @@
 .codex/
 .cursor/
 .gemini/
+.mcode/
 
 # Local MCP configs & help indexes (do not commit machine-specific paths/indexes)
 .mcp.json

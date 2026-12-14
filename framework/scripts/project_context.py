@@ -53,6 +53,8 @@ def simulation(project, target):
     address = ip_address(entry["ip"])
     if entry.get("role") != "arsim" or address.version != 4 or not address.is_loopback:
         raise ValueError("Regression requires a configured loopback ARsim target")
+    if address == ip_address("127.0.0.1"):
+        raise ValueError("127.0.0.1 is reserved for manual AS simulation; use 127.0.0.2 or higher")
     return entry
 
 

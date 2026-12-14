@@ -21,7 +21,7 @@ plc-cli inspect -p $apj --json
 
 ## L2 构建
 
-从所选工程的 br-auto-dev.json 读取明确的仿真目标 `$target`。仅对 role 为 arsim 的本地回环目标运行下列流程。每步独立检查退出码和 JSON 的 ok，失败立即停止。
+从所选工程的 br-auto-dev.json 读取明确的仿真目标 `$target`。仅对 `role` 为 `arsim` 且 IP 从 `127.0.0.2` 起的本地回环目标运行下列流程（`127.0.0.1` 保留给工程师在 AS 内手动仿真）。每步独立检查退出码和 JSON 的 ok，失败立即停止。
 
 ```powershell
 plc-cli validate -p $apj -t $target --json
@@ -32,7 +32,7 @@ plc-cli build -p $apj -t $target --ruc --json
 
 ## L3 仿真
 
-1. 从配置筛出本地 ARsim 回环地址，使用 `plc-cli arsim occupancy -p $apj --addresses $addresses --json` 查询。仅选配置与返回结果均匹配的 free 槽。结果不清晰或无空位则停止。free 不代表预留。
+1. 从配置筛出 `127.0.0.2` 起的本地 ARsim 回环地址（严禁使用 `127.0.0.1`，默认按 `arsim_slot2`~`arsim_slot11` 共 10 个槽位规划，参考模板见 `framework/templates/br-auto-dev.example.json`），使用 `plc-cli arsim occupancy -p $apj --addresses $addresses --json` 查询。仅选配置与返回结果均匹配的 free 槽。结果不清晰或无空位则停止。free 不代表预留。
 2. **同一 PowerShell 会话**内用 try/finally 完成部署、测试、日志和清理。部署用 `plc-cli arsim provision -p $apj -t $slot --readiness run --execute --json`。不强制替换。必须确认退出码、ok、目标、RUN 和本次 run_id，部署失败禁止继续测试。若已生成实例但未就绪，先核实归属再释放。
 3. 在该会话调用 `plc-python tests/test_<fb>.py $slot --project $apj --batch $batch`。立即保存退出码。检查每个业务断言、恢复结果、Trace 启停、样本数、丢点和规格要求。actual_interval_ms 仅为末次间隔，性能指标按原始时间戳统计。测试脚本直接运行仅适用于已确认由本次任务占用的仿真实例。
 4. 对已核实实例，测试失败也要采集 `plc-cli logger read -p $apj -t $slot --mode aggregate --min-severity warning --json`，保存 logger_snapshot.json，核查业务告警，严禁 Safety 日志。保留测试失败状态。

@@ -48,12 +48,15 @@ class FrameworkTest(unittest.TestCase):
 
     def test_target_policy(self):
         apj = self.put("Line.apj")
-        targets = {"slot": {"role": "arsim", "ip": "127.0.0.3"},
-                   "prod": {"role": "production", "ip": "127.0.0.1"},
+        targets = {"slot": {"role": "arsim", "ip": "127.0.0.2"},
+                   "slot11": {"role": "arsim", "ip": "127.0.0.11"},
+                   "manual_as": {"role": "arsim", "ip": "127.0.0.1"},
+                   "prod": {"role": "production", "ip": "127.0.0.3"},
                    "external": {"role": "arsim", "ip": "192.0.2.1"}}
         self.put("br-auto-dev.json", json.dumps({"project_path": apj.name, "targets": targets}))
         self.assertEqual(simulation(apj, "slot"), targets["slot"])
-        for name in ("prod", "external", "missing"):
+        self.assertEqual(simulation(apj, "slot11"), targets["slot11"])
+        for name in ("manual_as", "prod", "external", "missing"):
             with self.assertRaises((KeyError, ValueError)):
                 simulation(apj, name)
 
@@ -70,19 +73,24 @@ class FrameworkTest(unittest.TestCase):
         self.sync("-DryRun")
         self.assertEqual(list(self.root.iterdir()), [])
         self.sync()
-        for name in ("AGENTS.md", "customer/config/profile.md", "delivery/reports",
+        for name in ("AGENTS.md", ".gitignore", "customer/config/profile.md",
+                     "delivery/reports/.gitkeep", "customer/requirements/.gitkeep",
                      "framework/scripts/project_context.py", ".agents/skills/br-plc-toolchain/SKILL.md"):
             self.assertTrue((self.root / name).exists(), name)
         self.assertNotIn("base_prj", (self.root / "customer/config/profile.md").read_text(encoding="utf8"))
-        self.assertEqual(list((self.root / "customer/requirements").iterdir()), [])
+        self.assertNotIn("base_prj", (self.root / "README.md").read_text(encoding="utf8"))
+        self.assertEqual([p.name for p in (self.root / "customer/requirements").iterdir()], [".gitkeep"])
         files = [self.put(n) for n in ("customer/config/profile.md", "customer/config/warning-baseline.md",
                  "customer/project.md", "customer/requirements/mine.md", "Line/Line.apj",
                  "Line/br-auto-dev.json", "tests/test_mine.py", "delivery/tasks/mine.md",
-                 "delivery/evidence/raw.json", "README.md", "todo.md", ".agents/skills/custom/SKILL.md",
-                 ".agents/skills/br-plc-toolchain/SKILL.md", "framework/local-extra.md")]
+                 "delivery/evidence/raw.json", "README.md", "todo.md", ".gitignore",
+                 ".agents/skills/custom/SKILL.md", ".agents/skills/br-plc-toolchain/SKILL.md",
+                 "framework/local-extra.md")]
+        (self.root / "customer/requirements/.gitkeep").unlink()
         managed = self.put("framework/README.md", "stale")
         self.assertIn(b"Changed files: 1", self.sync())
         self.assertEqual(managed.read_bytes(), (ROOT / "framework/README.md").read_bytes())
+        self.assertFalse((self.root / "customer/requirements/.gitkeep").exists())
         self.assertIn(b"Changed files: 0", self.sync())
         for f in files:
             self.assertEqual(f.read_text(encoding="utf8"), "customer-owned", str(f))

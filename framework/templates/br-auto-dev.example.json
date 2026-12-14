@@ -1,0 +1,59 @@
+{
+  "project_path": "YourProject.apj",
+  "config": "Config1",
+  "toolchain": "as6_default",
+  "target": "arsim_slot2",
+  "targets": {
+    "arsim_slot2": {
+      "ip": "127.0.0.2",
+      "role": "arsim"
+    },
+    "arsim_slot3": {
+      "ip": "127.0.0.3",
+      "role": "arsim"
+    },
+    "arsim_slot4": {
+      "ip": "127.0.0.4",
+      "role": "arsim"
+    },
+    "arsim_slot5": {
+      "ip": "127.0.0.5",
+      "role": "arsim"
+    },
+    "arsim_slot6": {
+      "ip": "127.0.0.6",
+      "role": "arsim"
+    },
+    "arsim_slot7": {
+      "ip": "127.0.0.7",
+      "role": "arsim"
+    },
+    "arsim_slot8": {
+      "ip": "127.0.0.8",
+      "role": "arsim"
+    },
+    "arsim_slot9": {
+      "ip": "127.0.0.9",
+      "role": "arsim"
+    },
+    "arsim_slot10": {
+      "ip": "127.0.0.10",
+      "role": "arsim"
+    },
+    "arsim_slot11": {
+      "ip": "127.0.0.11",
+      "role": "arsim"
+    }
+  },
+  "logger": {
+    "enabled": true
+  },
+  "pvi": {
+    "enabled": true,
+    "write_policy": "allow_all",
+    "read_whitelist": [],
+    "write_whitelist": [],
+    "restore_writes": [],
+    "validation_variables": []
+  }
+}
