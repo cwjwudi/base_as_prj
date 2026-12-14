@@ -15,3 +15,10 @@
 # Python caches
 __pycache__/
 *.pyc
+
+# AS projects may be at the repository root or in a custom folder
+Temp/
+Binaries/
+Diagnosis/
+*.set
+*.isopen

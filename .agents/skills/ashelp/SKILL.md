@@ -38,7 +38,7 @@ output_format:
 
 ## 0. 启动前置（一次性）
 
-- **开源方案（推荐新环境）**：参考根目录 `README.md` 与 `docs/templates/mcp.example.json` 配置 `as-help-mcp`。
+- **开源方案（推荐新环境）**：参考根目录 `README.md` 与 `framework/templates/mcp.example.json` 配置 `as-help-mcp`。
 - **本地 CLI / HTTP 服务（若已安装）**：
 
 ```bash

@@ -1,0 +1,121 @@
+{
+  "ok": true,
+  "project": {
+    "apj_path": "base_prj/base_prj.apj",
+    "project_dir": "base_prj",
+    "as_version": "6.7.0.187",
+    "family": "AS6",
+    "selected_config": "Config1",
+    "available_configs": [
+      "Config1"
+    ]
+  },
+  "hardware": {
+    "config": "Config1",
+    "cpu_directory": "Physical/Config1/PC",
+    "cpu_type": "PC_any",
+    "ar_version": "6.7.8",
+    "simulation_ip": "127.0.0.1",
+    "simulation_ip_is_default": true,
+    "online_connection": null,
+    "safety_release": null,
+    "has_safety_hardware": false,
+    "safety_nodes": [],
+    "hardware_hw": "Physical/Config1/Hardware.hw",
+    "cpu_sw": "Physical/Config1/PC/Cpu.sw"
+  },
+  "task_summary": {
+    "total_tasks": 1,
+    "enabled_tasks": 1,
+    "disabled_tasks": 0
+  },
+  "task_classes": [
+    {
+      "name": "Cyclic#1",
+      "task_count": 1,
+      "enabled_count": 1,
+      "tasks": [
+        {
+          "name": "ScaleTest",
+          "task_class": "Cyclic#1",
+          "source": "DemoTest.ScaleTest.prg",
+          "memory": "UserROM",
+          "language": "ANSIC",
+          "debugging": true,
+          "disabled": false,
+          "enabled": true,
+          "source_exists": true,
+          "source_dir": "Logical/DemoTest/ScaleTest",
+          "program_file": "Logical/DemoTest/ScaleTest/ANSIC.prg"
+        }
+      ]
+    },
+    {
+      "name": "Cyclic#2",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#3",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#4",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#5",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#6",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#7",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    },
+    {
+      "name": "Cyclic#8",
+      "task_count": 0,
+      "enabled_count": 0,
+      "tasks": []
+    }
+  ],
+  "global_declarations": {
+    "global_var": "Logical/Global.var",
+    "global_typ": "Logical/Global.typ",
+    "top_level_packages": [
+      {
+        "package": "DemoTest",
+        "var_files": [
+          "Logical/DemoTest/GlobalDemoTest.var"
+        ],
+        "typ_files": [
+          "Logical/DemoTest/GlobalDemoTest.typ"
+        ]
+      }
+    ]
+  },
+  "integrity": {
+    "checked": true,
+    "ok": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "issues": []
+  },
+  "tool": "plc_inspect_project",
+  "exit_code": 0,
+  "execution_mode": "direct"
+}

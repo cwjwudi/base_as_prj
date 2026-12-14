@@ -11,9 +11,9 @@ from typing import Any
 
 from br_plc_toolchain import PviClient
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-PROJECT_DIR = str(REPO_ROOT / "base_prj")
-EVIDENCE_DIR = REPO_ROOT / "docs" / "evidence" / "l3-demo"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "framework" / "scripts"))
+from project_context import regression_args, verify_trace
 
 ERR_NONE = 0
 ERR_INVALID_RANGE = -1070000001
@@ -70,7 +70,7 @@ def assert_close(actual: float, expected: float, tol: float = 1e-3, label: str =
 
 
 def main() -> int:
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    project, target_name, evidence = regression_args("demo_scale")
     results: list[dict[str, Any]] = []
 
     def run_case(name: str, fn) -> None:
@@ -83,8 +83,7 @@ def main() -> int:
             results.append({"case": name, "status": "FAIL", "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1), "error": str(exc)})
             print(f"[FAIL] {name}: {exc}")
 
-    target_name = sys.argv[1] if len(sys.argv) > 1 else "arsim_slot2"
-    with PviClient.from_project(PROJECT_DIR, target=target_name) as plc:
+    with PviClient.from_project(project, target=target_name) as plc:
         plc.discover()
         wait_cycles(plc, 3)
 
@@ -183,10 +182,12 @@ def main() -> int:
                 duration_seconds=5,
                 interval_ms=20,
             )
-            for val in (25.0, 50.0, 75.0, 100.0):
-                plc.write("gScaleTest.Input", val, execute=True)
-                time.sleep(0.08)
-            summary = plc.stop_trace(trace["trace_id"])
+            try:
+                for val in (25.0, 50.0, 75.0, 100.0):
+                    plc.write("gScaleTest.Input", val, execute=True)
+                    wait_cycles(plc, 2)
+            finally:
+                summary = plc.stop_trace(trace["trace_id"])
             data = plc.read_trace(trace["trace_id"], max_samples=500)
             samples = data.get("samples", [])
             assert len(samples) >= 5, f"Too few trace samples: {len(samples)}"
@@ -204,12 +205,15 @@ def main() -> int:
             first_y = extract_output(samples[0])
             last_y = extract_output(samples[-1])
             assert last_y > first_y, f"Expected increasing Output, got {first_y} -> {last_y}"
-            trace_out = EVIDENCE_DIR / "scale_sweep_trace.json"
+            trace_out = evidence / "scale_sweep_trace.json"
             trace_out.write_text(
                 json.dumps({"summary": summary, "sample_count": len(samples), "first": samples[0], "last": samples[-1]}, indent=2),
                 encoding="utf-8",
             )
-            return f"Captured {len(samples)} samples @20ms, Output: {first_y:.2f} -> {last_y:.2f}"
+            verify_trace(summary, 20, max_dropped=None)  # Functional sweep, no timing SLA.
+            return (f"Captured {len(samples)} samples, requested 20 ms, "
+                    f"last interval {summary['actual_interval_ms']} ms, "
+                    f"dropped {summary['dropped_samples']}, output {first_y:.2f} -> {last_y:.2f}")
 
         for name, fn in [
             ("TC01_DisabledOutputsZero", tc01),
@@ -226,7 +230,7 @@ def main() -> int:
     passed = sum(1 for r in results if r["status"] == "PASS")
     failed = sum(1 for r in results if r["status"] == "FAIL")
     report = {"total": len(results), "passed": passed, "failed": failed, "results": results}
-    (EVIDENCE_DIR / "regression_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    (evidence / "regression_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nSUMMARY: {passed}/{len(results)} PASSED, {failed} FAILED")
     return 0 if failed == 0 else 1
 

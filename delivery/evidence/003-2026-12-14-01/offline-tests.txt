@@ -1,0 +1,14 @@
+plc-python -B framework/testing/test_framework.py
+test_custom_project (__main__.FrameworkTest.test_custom_project) ... ok
+test_legacy_config (__main__.FrameworkTest.test_legacy_config) ... ok
+test_sync (__main__.FrameworkTest.test_sync) ... ok
+test_target_policy (__main__.FrameworkTest.test_target_policy) ... ok
+test_trace_gate (__main__.FrameworkTest.test_trace_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.868s
+
+OK
+
+SDK: 0.21.0a2
+4 historical artifacts match Git HEAD (normalized line endings).

@@ -19,4 +19,4 @@
 ## 配套 MCP 说明
 
 - 若在当前环境配置了开源 [`as-help-mcp`](https://github.com/br-automation-community/as-help-mcp) 或本地 `ashelp` MCP 服务，请同步启用本 Skill 规范检索与引用格式。
-- MCP 配置模板与详细项目地址见仓库根目录 [README.md](../../../README.md) 与 [docs/templates/mcp.example.json](../../../docs/templates/mcp.example.json)。
+- MCP 配置模板与详细项目地址见仓库根目录 [README.md](../../../README.md) 与 [framework/templates/mcp.example.json](../../../framework/templates/mcp.example.json)。

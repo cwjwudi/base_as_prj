@@ -1,17 +1,17 @@
 ---
 name: create-fb
-description: 按本项目《PLC 命令、参数与状态设计规范》（docs/spec/plc-command-status-design-guide.md）与《通用编码与架构规范》（docs/spec/coding-spec.md）设计并生成 B&R AS6 功能块与控制包（Tier 1 通用库 FB 与 Tier 2 控制包任务）。新建、改造或审查 B&R 功能块时必须使用。
+description: 按本项目《PLC 命令、参数与状态设计规范》（framework/standards/plc-command-status-design-guide.md）与《通用编码与架构规范》（framework/standards/coding-spec.md）设计并生成 B&R AS6 功能块与控制包（Tier 1 通用库 FB 与 Tier 2 控制包任务）。新建、改造或审查 B&R 功能块时必须使用。
 ---
 
-# B&R 功能块开发规范（以 `docs/spec/` 为唯一事实源）
+# B&R 功能块开发规范（以 `framework/standards/` 为唯一事实源）
 
-> **最高准则**：命令分类、参数锁存、状态互斥、优先级仲裁及跨周期握手一律以 `docs/spec/plc-command-status-design-guide.md` 与 `docs/spec/coding-spec.md` 为准；历史 V4.15 的“Mode 2 接收方自清脉冲 / Mode 3 过程保持”已废止。
-> 代码骨架参考见 [references/templates.md](references/templates.md)（仅复用 B&R 文件头/宏/RTInfo/FUB 调用结构，命令交互严格按本文与 `docs/spec/` 执行）。
+> **最高准则**：命令分类、参数锁存、状态互斥、优先级仲裁及跨周期握手一律以 `framework/standards/plc-command-status-design-guide.md` 与 `framework/standards/coding-spec.md` 为准；历史 V4.15 的“Mode 2 接收方自清脉冲 / Mode 3 过程保持”已废止。
+> 代码骨架参考见 [references/templates.md](references/templates.md)（仅复用 B&R 文件头/宏/RTInfo/FUB 调用结构，命令交互严格按本文与 `framework/standards/` 执行）。
 
 ## 1. 编码前先定契约（Design First）
 
 写 `.c` / `.st` / `.fun` 前，先输出以下 5 项设计摘要：
-1. **分层与标识**：明确属于 **Tier 1（通用算法/工艺库 FB，如 `base_prj/Logical/Libraries/<LibName>/`，遵循 `<LibName>*Type` + 32 位 `StatusID`）** 还是 **Tier 2（业务控制包任务，任务名 ≤ 10 字符，依赖官方库清单，指定 `Cyclic` 任务类）**。
+1. **分层与标识**：明确属于 **Tier 1（通用算法/工艺库 FB，如 `<AS>/Logical/Libraries/<LibName>/`，遵循 `<LibName>*Type` + 32 位 `StatusID`）** 还是 **Tier 2（业务控制包任务，任务名 ≤ 10 字符，依赖官方库清单，指定 `Cyclic` 任务类）**。
 2. **命令分类表（强制四选一，`C1`）**：每个命令必须标明 `Execute` / `Enable` / `Enable-Execute` / `Level-Command` 及对应参数分类（Execute 沿锁存 / Enable 实时读 / 配置仅 IDLE 采纳 / 安全实时读）。
 3. **跨周期握手判定（`H1–H6`）**：若存在跨任务调用且为“异步周期 + Execute + 需结果反馈”，明确使用 `ST_CmdInterface` + 四阶段电平握手（`FB_Commander` / `FB_Executor`），注明单一写入方。
 4. **状态机与仲裁优先级（`C6` / `N4`）**：显式列出仲裁优先级（`Reset > Stop > 业务动作`）；正常步 `0..899`（按 10/100 递增），错误步 `>= 900`（`STEP_ERROR_HANDLE = 900` 起）。
@@ -44,8 +44,8 @@ description: 按本项目《PLC 命令、参数与状态设计规范》（docs/s
 ## 3. B&R AS6 工程结构与单周期执行骨架（对应 `N/B` 系列）
 
 - **目录边界**：
-  - Tier 1 库放 `base_prj/Logical/Libraries/<LibName>/`（`.fun` / `.typ` / `.var` / `.c` / `.h`），周期路径零 `malloc`/`free`、零 Logger 调用、内部状态收拢在 `Internal` 结构体（`B1`）。
-  - Tier 2 控制包放 `base_prj/Logical/<PkgName>/`（`Package.pkg`、`Global<PkgName>.typ/.var`、`<TaskName>/`，任务名 ≤ 10 字符，`N2`）。
+  - Tier 1 库放 `<AS>/Logical/Libraries/<LibName>/`（`.fun` / `.typ` / `.var` / `.c` / `.h`），周期路径零 `malloc`/`free`、零 Logger 调用、内部状态收拢在 `Internal` 结构体（`B1`）。
+  - Tier 2 控制包放 `<AS>/Logical/<PkgName>/`（`Package.pkg`、`Global<PkgName>.typ/.var`、`<TaskName>/`，任务名 ≤ 10 字符，`N2`）。
 - **数据结构约束（`N3`）**：避免结构体数组，优先成员数组（SoA）并将数组置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`，C 循环 `i < CONST`，ST 循环 `0 TO CONST_MINUS_ONE`）；**所有 IEC 标识符（含 `_MINUS_ONE` 后缀）严禁超过 32 字符**（避免 AS6 `error 1814`）。
 - **单周期 5 步骨架（Tier 2 任务）**：
   1. 初始化门禁（`if (!initOK) return;`）。
@@ -61,7 +61,7 @@ description: 按本项目《PLC 命令、参数与状态设计规范》（docs/s
 
 - **库替换**：禁用 `AsString` / `AsMath` → 使用 `AsBrStr` / `AsBrMath`；C 含 `<string.h>` 时禁用变量名 `index`。
 - **类型与强转**：单精度浮点字面量加 `f` 后缀；整数转浮点显式 `(REAL)x / 2.0f`；禁止有符号与无符号直接比较；**禁止对 `REAL` 用 `abs()`**（改用 `fabsf()` 或 `ABS(x)` 宏）；FUB 地址入参强转 `(UDINT)&var`。
-- **语法与格式**：`switch` 每分支必写 `break` + `default:`；禁止无界 `strcpy`；文件末尾保留换行；零全角中文标点；修改任何 `.pkg`/`.prg`/`Cpu.sw` 后必须跑 `plc-cli inspect -p base_prj --json`（`B6`）。
+- **语法与格式**：`switch` 每分支必写 `break` + `default:`；禁止无界 `strcpy`；文件末尾保留换行；零全角中文标点；修改任何 `.pkg`/`.prg`/`Cpu.sw` 后必须跑 `plc-cli inspect -p $apj --json`（`B6`）。
 
 ---
 
@@ -71,4 +71,4 @@ description: 按本项目《PLC 命令、参数与状态设计规范》（docs/s
 - [ ] Execute 参数在沿拍锁存（`C3`）；`Busy`/`Done`/`Error` 互斥；`Done` 保持至输入回落；仲裁优先级显式声明（`C6`）
 - [ ] 跨异步周期 Execute 命令采用单一写入方 + 四阶段电平握手，先写参数后写命令（`H1–H6`）
 - [ ] 数组置于结构体末尾并配对 `_MINUS_ONE`（`N3`）；带 `Execute` 的底层 FUB 全部在 `switch` 外底部无条件调用（`B2`）
-- [ ] C/ST 编译 `0 error`、新增/修改文件 `0 warning`（`A1`）；`plc-cli inspect -p base_prj --json` 通过（`B6`）
+- [ ] C/ST 编译 `0 error`、新增/修改文件 `0 warning`（`A1`）；`plc-cli inspect -p $apj --json` 通过（`B6`）
