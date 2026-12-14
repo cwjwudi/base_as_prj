@@ -133,7 +133,9 @@ def main() -> int:
             name=f"{FB_NAME}_l3_regression",
             report_dir=str(EVIDENCE_DIR),
             trace_variables=TRACE_VARS,
-            trace_interval_ms=10,
+            # Default 20 ms avoids drop bursts during concurrent PVI read/write;
+            # use a dedicated short window for 5~10 ms or CoTrace for 1 ms hard real-time.
+            trace_interval_ms=20,
             auto_logger_on_fail=True,
             auto_restore=True,
         )

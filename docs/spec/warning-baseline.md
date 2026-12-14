@@ -20,6 +20,5 @@
 | AS6 仿真配置 Security Risk `804/834/835/845` | `Config1/PC_any` 仿真底座默认配置提示，非业务代码缺陷 | 归入基线（≤4），新增风险仍须排查 |
 | AS6 `PC_any/AR000` RUC `error 511` 自动回退 | `br-plc-toolchain` 自动调用 `BR.AS.RUCPackageCreator.exe -C 1A4000.00` 生成 `RUCPackage.zip` | 注明 `ruc_fallback.ok = true` 即算通过 |
 | `ClangTidy` | 当前环境未独立部署 | 报告中如实写“未执行（环境豁免）”，以 GCC 11.3 编译零警告门禁为准 |
-| `plc-cli lib add` | 外置工具链对外部仓库存在 `project must stay inside repository root` 保护限制 | `lib find` 定位库名后人工在 AS 中引入并立即执行 `plc-cli inspect` 校验 |
-| `plc-cli arsim occupancy` | 若本机 PowerShell `ExecutionPolicy` 受限导致脚本失败 | 用 `netstat -ano` + `plc-cli arsim list --json` 辅助核查并如实记录 |
+| `plc-cli lib add` 仅更新 `Package.pkg` | `0.21.x` 已解除外置仓库限制，但不会自动写入 `Cpu.sw` | 引入官方库后人工/流水线补齐 `Cpu.sw` `<LibraryObject>` 并执行 `plc-cli inspect` 校验 |
 | AS 授权提示 Warning 447 | 仿真/评估环境正常提示 | 报告中注明“环境提示豁免” |

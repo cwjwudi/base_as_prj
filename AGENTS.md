@@ -6,7 +6,7 @@
 
 ## 1. 工程环境与协作红线
 
-- **技术基线**：B&R Automation Studio `6.7.0.187`（WorkingVersion `6.5`）、AR `6.7.8`、GCC `11.3.0`、PVI6；默认配置 `Config1` / CPU `PC (PC_any)`；AS 工程根目录为 **`base_prj/`**（入口 `base_prj/base_prj.apj`、`base_prj/br-auto-dev.json`、`base_prj/Physical/Config1/PC/Cpu.sw`）。
+- **技术基线**：B&R Automation Studio `6.7.0.187`（WorkingVersion `6.5`）、AR `6.7.8`、GCC `11.3.0`、PVI6；默认配置 `Config1` / CPU `PC (PC_any)`（当前 `Cyclic#1` 周期 `100 ms`）；AS 工程根目录为 **`base_prj/`**（入口 `base_prj/base_prj.apj`、`base_prj/br-auto-dev.json`、`base_prj/Physical/Config1/PC/Cpu.sw`）。
 - **路径纯 ASCII 铁律**：`BR.AS.Build.exe` 严禁工程全路径出现中文、空格或特殊符号（否则报 `error 102`）；所有新增 PLC 源码必须置于 `base_prj/Logical/` 下。
 - **先确认后动手**（`fb-spec` 全自动模式除外）：收到常规开发需求后，先用 **3~5 行**简述以下 4 项，待用户确认后再改代码；若用户提交已填完的 `docs/specs/fb-spec-*.md` 且勾选全自动执行，则直接按 `.agents/skills/fb-dev-pipeline/SKILL.md` 端到端执行至目标验收等级并产出报告（仅在规格有歧义或自愈超限时暂停）：
   1. 目标、分层（Tier 1 通用库 / Tier 2 控制包）与选定骨架（A/B/C/D）；
@@ -33,7 +33,7 @@
 1. **构建零错误**：`plc-cli build` 必须 `0 error`。
 2. **警告增量控制**：新增/修改文件必须 `0 warning`；全仓警告总数不得高于 `docs/spec/warning-baseline.md`。
 3. **XML 完整性**：任何 `.pkg`/`.prg`/`Cpu.sw` 变更后必须通过 `plc-cli inspect -p base_prj --json`（`integrity.ok == true`）。
-4. **环境豁免**：基线中登记的已知环境限制（如 `lib add` 外置仓库限制、`arsim occupancy` 执行策略回退）如实标注即算通过。
+4. **环境豁免**：基线中登记的已知环境限制（如 AS6 `PC_any` RUC `error 511` 自动回退、`ClangTidy` 未部署）如实标注即算通过。
 
 ---
 
@@ -49,7 +49,7 @@
   - **Tier 1 实时纯净**：周期路径零 `malloc`/零 Logger、`Enable=FALSE` 输出清零、内部状态收拢于 `Internal` 结构体。
   - **单一写入方**：跨周期共享接口中 `Command`/参数只由上级写与清，`Status`/`ErrorID` 只由下级写与清；先写参数后写命令。
   - **FUB 统一调用**：带 `Execute` 的异步 FUB 必须在 `switch`/`CASE` 外底部每周期无条件调用；计时基于 `RTInfo`，禁止写死周期数。
-  - **C 零警告红线**：禁 `AsString`/`AsMath`/`abs(REAL)`/`index` 变量名；单精度加 `f`；数组置结构体末尾并配 `_MINUS_ONE`。
+  - **C 零警告红线**：禁 `AsString`/`AsMath`/`abs(REAL)`/`index` 变量名；单精度加 `f`；数组置结构体末尾并配 `_MINUS_ONE`（所有 IEC 标识符 ≤ 32 字符）。
   - **证据诚实原则**：严格区分**静态推演**与**运行实测**；未运行项必须写“未执行”，绝不虚报通过。
 
 ---

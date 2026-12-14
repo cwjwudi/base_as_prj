@@ -11,6 +11,14 @@
     "arsim_slot2": {
       "ip": "127.0.0.2",
       "role": "arsim"
+    },
+    "arsim_slot3": {
+      "ip": "127.0.0.3",
+      "role": "arsim"
+    },
+    "arsim_slot4": {
+      "ip": "127.0.0.4",
+      "role": "arsim"
     }
   },
   "logger": {

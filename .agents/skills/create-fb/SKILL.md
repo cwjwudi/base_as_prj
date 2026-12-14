@@ -46,7 +46,7 @@ description: 按本项目《PLC 命令、参数与状态设计规范》（docs/s
 - **目录边界**：
   - Tier 1 库放 `base_prj/Logical/Libraries/<LibName>/`（`.fun` / `.typ` / `.var` / `.c` / `.h`），周期路径零 `malloc`/`free`、零 Logger 调用、内部状态收拢在 `Internal` 结构体（`B1`）。
   - Tier 2 控制包放 `base_prj/Logical/<PkgName>/`（`Package.pkg`、`Global<PkgName>.typ/.var`、`<TaskName>/`，任务名 ≤ 10 字符，`N2`）。
-- **数据结构约束（`N3`）**：避免结构体数组，优先成员数组（SoA）并将数组置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`，C 循环 `i < CONST`，ST 循环 `0 TO CONST_MINUS_ONE`）。
+- **数据结构约束（`N3`）**：避免结构体数组，优先成员数组（SoA）并将数组置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`，C 循环 `i < CONST`，ST 循环 `0 TO CONST_MINUS_ONE`）；**所有 IEC 标识符（含 `_MINUS_ONE` 后缀）严禁超过 32 字符**（避免 AS6 `error 1814`）。
 - **单周期 5 步骨架（Tier 2 任务）**：
   1. 初始化门禁（`if (!initOK) return;`）。
   2. 常驻监控层（监控类 FUB 采用 `Enable = !Error` 单周期自愈，同步刷新 `Monitor`）。

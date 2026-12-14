@@ -27,8 +27,9 @@ description: 端到端功能块自动化开发流水线：读取填写好的 doc
 
 1. **Tier 1 通用库 FB**（`base_prj/Logical/Libraries/<LibName>/`）：
    - 按 `create-fb` 与 `docs/spec/coding-spec.md` 生成 `.lby` / `.fun` / `.typ` / `.var` / `.c`（或 `.st`）与头注释；
-   - 严守红线：零 `malloc`/零 Logger、周期由 `RTInfo` 获取、单精度加 `f`、禁 `abs(REAL)` / `index`、数组放结构体末尾并配 `_MINUS_ONE`、严禁接收方自清调用方脉冲命令（`C4`）、`Enable=FALSE` 严格清零。
-   - 同步注册到 `base_prj/Logical/Libraries/Package.pkg` 与 `base_prj/Physical/Config1/PC/Cpu.sw`。
+   - 严守红线：零 `malloc`/零 Logger、周期由 `RTInfo` 获取、单精度加 `f`、禁 `abs(REAL)` / `index`、数组放结构体末尾并配 `_MINUS_ONE`、**所有 IEC 标识符（含 `_MINUS_ONE` 后缀）严禁超过 32 字符**（避免 AS6 `error 1814`）、严禁接收方自清调用方脉冲命令（`C4`）、`Enable=FALSE` 严格清零。
+   - 若依赖官方库（如 `brsystem`），用 `plc-cli lib add -p base_prj --library <Lib> --no-rebuild --execute --json` 引入后，**务必手动检查并补齐 `base_prj/Physical/Config1/PC/Cpu.sw` 中的 `<LibraryObject>`**（`lib add` 仅更新 `Logical/Libraries/Package.pkg`）。
+   - 同步注册自定义库到 `base_prj/Logical/Libraries/Package.pkg` 与 `base_prj/Physical/Config1/PC/Cpu.sw`。
 2. **Tier 2 测试控制包**（若目标 ≥ L3，如 `base_prj/Logical/<PkgName>/<TaskName>/`，任务名 ≤ 10 字符）：
    - 建立轻量测试控制包与全局接口结构体（如 `gFltTest`），包含 `CycleCount` 心跳计数器、所有输入/输出镜像及参数结构体；
    - 挂载到 `base_prj/Logical/Package.pkg` 与 `base_prj/Physical/Config1/PC/Cpu.sw`（`Cyclic#1`）。
@@ -59,29 +60,21 @@ description: 端到端功能块自动化开发流水线：读取填写好的 doc
 1. 基于 `tests/templates/fb_scenario_template.py` 生成 `tests/test_<fb_name>.py`：
    - **必含通用规范用例**：`Enable=FALSE` 输出清零、`Update` 沿锁存与不自清调用方输入（`C3`/`C4`）、`Error` 锁存与 `Reset` 沿清除（`C4`）、静默改参数未触发 `Update` 不生效；
    - **必含规格书全部业务用例**（`TC_B01..N`）与 Trace 指标校验。
-2. **ARsim 隔离部署**：
-   - 先核查槽位：`plc-cli arsim occupancy --json`（如受策略限制则辅以 `plc-cli arsim list --json`），默认使用 `arsim_slot2`（`127.0.0.2`），严禁抢占他人已占用 IP；
-   - 部署并等待进入 RUN：
+2. **ARsim 动态选槽与单会话闭环执行（防子进程回收）**：
+   - 先核查槽位：`plc-cli arsim occupancy --json`，从 `base_prj/br-auto-dev.json` 预置槽位（`arsim` `127.0.0.1`、`arsim_slot2` `127.0.0.2`、`arsim_slot3` `127.0.0.3`、`arsim_slot4` `127.0.0.4`）中**动态选取第一个 `free` 槽位**，严禁写死槽位或抢占他人已占用 IP；
+   - **单会话 `try / finally` 铁律**：在 Windows Job-Object 隔离的 Agent 终端中，切勿将 `provision` 与 `plc-python` 拆成独立命令（前条命令退出会回收 ARsim 子进程）。必须在**同一条 PowerShell 命令**内完成部署、回归、Logger 采集与释放：
      ```powershell
-     plc-cli arsim provision -p base_prj -t arsim_slot2 --readiness run --execute --json
+     try {
+       plc-cli arsim provision -p base_prj -t <free_slot> --readiness run --replace-existing --execute --json
+       plc-python tests/test_<fb_name>.py <free_slot>
+       plc-cli logger read -p base_prj -t <free_slot> --mode aggregate --min-severity warning --json | Out-File -Encoding utf8 docs/evidence/<fb>-YYYY-MM-DD/logger_snapshot.json
+     } finally {
+       plc-cli arsim stop -p base_prj -t <free_slot> --execute --json
+     }
      ```
-3. **执行回归、Trace 与 Logger 采集**：
-   - 运行回归脚本：
-     ```powershell
-     plc-python tests/test_<fb_name>.py arsim_slot2
-     ```
-   - 若规格书要求 1 ms 硬实时采集且已集成 `CoTraceAgent`，改用 `plc-cli cotrace run ... --execute --json` 或 `CoTraceClient`。
-   - 抓取 Logger 快照：
-     ```powershell
-     plc-cli logger read -p base_prj -t arsim_slot2 --mode aggregate --min-severity warning --json
-     ```
-     保存至 `docs/evidence/<fb>-YYYY-MM-DD/logger_snapshot.json`。
-4. **失败自愈与强制释放**：
-   - 若业务用例失败，分析 Trace 与变量读值，修复源码/测试逻辑并回到 Stage 2 重建重测（最多 2 轮）；
-   - **无论成功或失败，结束前必须释放 ARsim**：
-     ```powershell
-     plc-cli arsim stop -p base_prj -t arsim_slot2 --execute --json
-     ```
+   - 若规格书要求 1 ms 硬实时采集且已集成 `CoTraceAgent`，改用 `plc-cli cotrace run ... --execute --json` 或 `CoTraceClient`；全程 `ScenarioRunner` Trace 建议默认 `trace_interval_ms=20`，需要 `5~10 ms` 高频波形时仅包裹关键激励段。
+3. **失败自愈**：
+   - 若业务用例失败，分析 Trace 与变量读值，修复源码/测试逻辑并回到 Stage 2 重建重测（最多 2 轮）。
 
 ---
 

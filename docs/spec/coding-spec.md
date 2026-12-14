@@ -34,7 +34,7 @@
 ## 3. 分层命名与数据结构（N 系列）
 - `N1` **Tier 1 库规范**：库位于 `base_prj/Logical/Libraries/<LibName>/`，对外类型采用 `<LibName>*Type` / `<LibName>*Enum`（或项目约定的统一前缀），推荐输出 32 位 `StatusID`（`DINT`），内部统一 SI 国际单位。
 - `N2` **Tier 2 控制包规范**：控制包放 `base_prj/Logical/<PkgName>/`，任务名严格 ≤ 10 字符，对外暴露单一全局控制结构体 `g<PkgName>`（或 `g<PkgName>Ctrl`），嵌套深度 ≤ 3 层，核心算法不硬编码物理 IO。
-- `N3` **数组与 SoA 约束**：避免结构体数组，优先成员数组（SoA）并置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`）。
+- `N3` **数组与 SoA 约束**：避免结构体数组，优先成员数组（SoA）并置于结构体末尾；数组长度常量必配 `_MINUS_ONE`（声明 `[0..CONST_MINUS_ONE]`）；所有 IEC 标识符（常量/变量/类型名，含 `_MINUS_ONE` 后缀）严禁超过 **32 字符**（否则触发 AS6 `error 1814`）。
 - `N4` **步号分段**：状态机正常步 `0..899`（按 10/100 递增），错误步统一 `>= 900`（`STEP_ERROR_HANDLE = 900` 起）。
 
 ## 4. B&R AS6 实时性与 ANSI-C 零警告红线（B 系列）
